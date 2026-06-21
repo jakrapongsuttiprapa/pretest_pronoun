@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PRONOUN QUEST | ภารกิจสายลับสรรพนาม</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Special+Elite&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1220;
+    --panel:#151F38;
+    --panel-light:#1E2C4F;
+    --paper:#EFE7D4;
+    --paper-text:#22201A;
+    --gold:#F2B441;
+    --green:#2FC79E;
+    --red:#E2475A;
+    --text:#E9E6DD;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, #1a2747 0%, transparent 45%),
+      radial-gradient(circle at 90% 100%, #1a2747 0%, transparent 40%),
+      var(--ink);
+    color:var(--text);
+    font-family:'Kanit',sans-serif;
+    min-height:100vh;
+  }
+  .font-display{ font-family:'Special Elite',monospace; letter-spacing:1px; }
+  .font-mono{ font-family:'Space Mono',monospace; }
+
+  .redact{ height:9px; border-radius:2px; background:#000; opacity:.78; }
+
+  /* layered dossier paper stack */
+  .dossier{ position:relative; }
+  .dossier::before,.dossier::after{
+    content:''; position:absolute; inset:0; background:var(--paper);
+    border-radius:10px; z-index:-1;
+  }
+  .dossier::before{ transform:rotate(-2.5deg) translate(3px,4px); opacity:.5; }
+  .dossier::after{ transform:rotate(2deg) translate(-4px,3px); opacity:.3; }
+
+  .stamp{
+    display:inline-block; border:3px solid currentColor; border-radius:6px;
+    padding:5px 16px; text-transform:uppercase; position:relative;
+    transform:rotate(-7deg);
+  }
+  .stamp::after{
+    content:''; position:absolute; inset:3px; border:1px solid currentColor;
+    border-radius:4px; opacity:.55;
+  }
+  .stamp-pop{ animation:stampPop .35s ease-out; }
+  @keyframes stampPop{
+    0%{ transform:rotate(-7deg) scale(1.6); opacity:0; }
+    60%{ transform:rotate(-7deg) scale(.94); opacity:1; }
+    100%{ transform:rotate(-7deg) scale(1); opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stamp-pop{ animation:none; }
+  }
+
+  .opt-btn{
+    transition:transform .12s ease, background-color .12s ease, border-color .12s ease;
+  }
+  .opt-btn:active{ transform:scale(.97); }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  ::selection{ background:var(--gold); color:#1a1a1a; }
+
+  /* focus visibility */
+  button:focus-visible, input:focus-visible{
+    outline:3px solid var(--gold); outline-offset:2px;
+  }
+
+  .progress-track{ background:#0b1428; }
+  .progress-fill{ background:linear-gradient(90deg,var(--gold),#e89a2c); transition:width .3s ease; }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(5,8,18,.82);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:50;
+  }
+  .modal-overlay.hidden{ display:none; }
+  .score-row{ border-bottom:1px solid rgba(255,255,255,.08); }
+  .score-row:last-child{ border-bottom:none; }
+</style>
+</head>
+<body class="flex items-start sm:items-center justify-center px-4 py-8">
+
+<div class="w-full max-w-md mx-auto">
+
+  <!-- ============ START SCREEN ============ -->
+  <section id="screen-start" class="screen active">
+    <div class="flex gap-1.5 mb-5 px-1">
+      <div class="redact" style="width:38%"></div>
+      <div class="redact" style="width:22%"></div>
+      <div class="redact" style="width:14%"></div>
+    </div>
+
+    <div class="text-center mb-6">
+      <span class="stamp text-[var(--gold)] text-xs font-display">Top Secret</span>
+    </div>
+
+    <h1 class="font-display text-4xl text-center leading-tight text-[var(--gold)] mb-1">PRONOUN<br>QUEST</h1>
+    <p class="text-center text-sm text-[var(--text)]/70 mb-1">ภารกิจ: ปฏิบัติการสรรพนาม</p>
+    <p class="text-center text-xs text-[var(--text)]/50 mb-8 px-4 leading-relaxed">เมื่อชื่อจริงถูกปกปิดในแฟ้มคดี... สรรพนามคือรหัสลับที่สวมแทนชื่อนั้น ภารกิจของคุณคือถอดรหัสให้ถูกต้อง</p>
+
+    <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-5 mb-6 shadow-xl">
+      <p class="font-display text-xs mb-3 tracking-wide opacity-70">ลงทะเบียนสายลับ / AGENT FILE</p>
+      <label class="block text-xs font-medium mb-1">ชื่อ-นามสกุล</label>
+      <input id="inp-name" type="text" placeholder="เช่น ด.ช. สมชาย ใจดี"
+        class="w-full mb-3 px-3 py-2.5 rounded-md bg-white border border-black/15 text-sm focus:outline-none">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium mb-1">ห้อง</label>
+          <input id="inp-room" type="text" placeholder="ม.4/1"
+            class="w-full px-3 py-2.5 rounded-md bg-white border border-black/15 text-sm focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">เลขที่</label>
+          <input id="inp-no" type="text" inputmode="numeric" placeholder="12"
+            class="w-full px-3 py-2.5 rounded-md bg-white border border-black/15 text-sm focus:outline-none">
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-start" class="w-full bg-[var(--gold)] text-[#1a1408] font-semibold text-base py-3.5 rounded-md shadow-lg active:scale-[.98] transition">
+      เริ่มภารกิจ ▶
+    </button>
+    <p id="start-error" class="text-center text-xs text-[var(--red)] mt-2 hidden">กรุณากรอกชื่อก่อนเริ่มภารกิจ</p>
+
+    <p class="text-center text-[10px] text-[var(--text)]/35 mt-6 font-mono">20 CASE FILES · SUBJECT · OBJECT · POSSESSIVE</p>
+
+    <button id="btn-teacher" class="w-full mt-4 bg-transparent border border-white/15 text-[var(--text)]/70 text-xs font-medium py-2.5 rounded-md active:scale-[.98] transition">
+      🔐 สำหรับคุณครู — ดูคะแนนนักเรียน
+    </button>
+  </section>
+
+  <!-- ============ QUIZ SCREEN ============ -->
+  <section id="screen-quiz" class="screen">
+    <div class="flex items-center justify-between mb-2 px-1">
+      <span id="q-progress" class="font-mono text-xs text-[var(--text)]/60">แฟ้มที่ 01/20</span>
+      <span id="q-division" class="font-mono text-[10px] tracking-wide bg-[var(--panel-light)] text-[var(--gold)] px-2 py-1 rounded">SUBJECT</span>
+    </div>
+    <div class="progress-track h-1.5 rounded-full overflow-hidden mb-5">
+      <div id="progress-fill" class="progress-fill h-full" style="width:5%"></div>
+    </div>
+
+    <div class="flex justify-between mb-4 px-1 font-mono text-xs text-[var(--text)]/60">
+      <span>คะแนน: <span id="q-score" class="text-[var(--gold)] font-bold">0</span></span>
+      <span>ต่อเนื่อง: <span id="q-streak" class="text-[var(--green)] font-bold">0</span> 🔥</span>
+    </div>
+
+    <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-6 mb-5 shadow-xl min-h-[110px] flex items-center">
+      <p id="q-sentence" class="text-lg leading-relaxed font-medium"></p>
+    </div>
+
+    <div id="q-options" class="grid grid-cols-2 gap-3 mb-4"></div>
+
+    <div id="q-feedback" class="hidden dossier bg-[var(--panel)] border border-white/10 rounded-[10px] p-4 mb-4">
+      <div class="flex items-center gap-3 mb-2">
+        <span id="fb-stamp" class="stamp stamp-pop text-sm font-display"></span>
+      </div>
+      <p id="fb-explain" class="text-sm text-[var(--text)]/85 leading-relaxed"></p>
+    </div>
+
+    <button id="btn-next" class="hidden w-full bg-[var(--gold)] text-[#1a1408] font-semibold text-base py-3.5 rounded-md shadow-lg active:scale-[.98] transition">
+      ภารกิจถัดไป →
+    </button>
+  </section>
+
+  <!-- ============ RESULT SCREEN ============ -->
+  <section id="screen-result" class="screen">
+    <div class="text-center mb-4">
+      <span class="stamp text-[var(--gold)] text-xs font-display">Mission Report</span>
+    </div>
+
+    <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-6 mb-5 shadow-xl">
+      <p class="font-display text-[11px] opacity-60 mb-1">AGENT FILE</p>
+      <p id="res-name" class="font-semibold text-lg mb-0.5"></p>
+      <p id="res-class" class="text-xs opacity-60 mb-4"></p>
+
+      <div class="text-center mb-4">
+        <p class="font-mono text-5xl font-bold text-[#1a1408]"><span id="res-score">0</span><span class="text-2xl opacity-40">/20</span></p>
+        <p id="res-percent" class="font-mono text-sm opacity-60 mt-1"></p>
+        <p id="save-status" class="text-[10px] font-mono opacity-50 mt-2"></p>
+      </div>
+
+      <div class="flex justify-center mb-4">
+        <span id="res-rank-stamp" class="stamp stamp-pop text-sm font-display"></span>
+      </div>
+      <p id="res-rank-th" class="text-center text-sm font-medium"></p>
+    </div>
+
+    <div class="dossier bg-[var(--panel)] border border-white/10 rounded-[10px] p-5 mb-6">
+      <p class="font-display text-[11px] text-[var(--gold)] mb-3 opacity-80">สรุปผลรายแผนก</p>
+      <div id="res-breakdown" class="space-y-2.5"></div>
+    </div>
+
+    <button id="btn-retry" class="w-full bg-[var(--gold)] text-[#1a1408] font-semibold text-base py-3.5 rounded-md shadow-lg active:scale-[.98] transition mb-3">
+      เล่นใหม่อีกครั้ง ↻
+    </button>
+  </section>
+
+  <!-- ============ TEACHER DASHBOARD ============ -->
+  <section id="screen-teacher" class="screen">
+    <div class="flex items-center justify-between mb-4">
+      <span class="font-display text-[var(--gold)] text-sm">📋 Score Dashboard</span>
+      <button id="btn-teacher-close" class="text-xs text-[var(--text)]/60 underline">ปิด</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-5">
+      <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-4 text-center">
+        <p id="dash-count" class="font-mono text-2xl font-bold">0</p>
+        <p class="text-[11px] opacity-60">ส่งคำตอบแล้ว</p>
+      </div>
+      <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-4 text-center">
+        <p id="dash-avg" class="font-mono text-2xl font-bold">0</p>
+        <p class="text-[11px] opacity-60">คะแนนเฉลี่ย/20</p>
+      </div>
+    </div>
+
+    <p class="text-center text-[10px] text-[var(--text)]/35 mb-4">ดูคะแนนรายแผนกแบบเต็มได้ใน Google Sheet</p>
+
+    <div id="dash-loading" class="text-center text-xs text-[var(--text)]/50 py-6">กำลังโหลดข้อมูล...</div>
+    <div id="dash-empty" class="hidden text-center text-xs text-[var(--text)]/50 py-6">ยังไม่มีนักเรียนส่งคำตอบ</div>
+    <div id="dash-list" class="dossier bg-[var(--panel)] border border-white/10 rounded-[10px] p-4"></div>
+  </section>
+
+</div>
+
+<!-- Teacher Password Modal -->
+<div id="modal-teacher" class="modal-overlay hidden">
+  <div class="dossier bg-[var(--paper)] text-[var(--paper-text)] rounded-[10px] p-6 w-full max-w-xs shadow-2xl">
+    <p class="font-display text-xs opacity-60 mb-1">OFFICER LOGIN</p>
+    <p class="font-semibold mb-4">เข้าสู่ระบบคุณครู</p>
+    <label class="block text-xs font-medium mb-1">รหัสผ่าน</label>
+    <input id="inp-teacher-pw" type="password" inputmode="numeric" placeholder="••••"
+      class="w-full mb-2 px-3 py-2.5 rounded-md bg-white border border-black/15 text-sm focus:outline-none">
+    <p id="teacher-pw-error" class="text-xs text-[var(--red)] mb-3 hidden"></p>
+    <div class="flex gap-2">
+      <button id="btn-teacher-cancel" class="flex-1 bg-black/10 text-[var(--paper-text)] text-sm font-medium py-2.5 rounded-md">ยกเลิก</button>
+      <button id="btn-teacher-submit" class="flex-1 bg-[var(--gold)] text-[#1a1408] text-sm font-semibold py-2.5 rounded-md">เข้าสู่ระบบ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- Question bank ----------
+  const DIVISIONS = {
+    subject: { en:'SUBJECT', th:'ประธาน' },
+    object:  { en:'OBJECT', th:'กรรม' },
+    posadj:  { en:'POSS. ADJ', th:'คุณศัพท์แสดงความเป็นเจ้าของ' },
+    pospro:  { en:'POSS. PRON', th:'สรรพนามแสดงความเป็นเจ้าของ' }
+  };
+
+  const RAW_QUESTIONS = [
+    { cat:'subject', sentence:'Look at my sister. ___ is a doctor.', options:['She','Her','Hers','He'], answer:'She', explain:"แทนคำนามเพศหญิง (my sister) ที่ทำหน้าที่ประธานของประโยค" },
+    { cat:'subject', sentence:'Tom and I are best friends. ___ always help each other.', options:['We','Us','They','Our'], answer:'We', explain:"แทน 'Tom and I' ซึ่งรวมผู้พูดและทำหน้าที่ประธานพหูพจน์" },
+    { cat:'subject', sentence:'My dog loves to play. ___ is barking loudly right now.', options:['It','Its','He','Him'], answer:'It', explain:"ใช้แทนสัตว์ที่ทำหน้าที่ประธานของประโยค" },
+    { cat:'subject', sentence:'My parents work very hard. ___ love their jobs.', options:['They','Them','Their','Theirs'], answer:'They', explain:"แทนคำนามพหูพจน์ (my parents) ที่ทำหน้าที่ประธาน" },
+    { cat:'subject', sentence:'Excuse me, ___ live in the house next door.', options:['He','Him','His','It'], answer:'He', explain:"แทนคำนามเพศชายที่ทำหน้าที่ประธานของประโยค" },
+
+    { cat:'object', sentence:'Can you pass the salt to ___?', options:['me','I','my','mine'], answer:'me', explain:"แทนผู้พูดที่ทำหน้าที่กรรม (object) ตามหลัง to" },
+    { cat:'object', sentence:'I saw ___ at the mall yesterday.', options:['her','she','hers','he'], answer:'her', explain:"แทนคำนามเพศหญิงที่ทำหน้าที่กรรมของประโยค" },
+    { cat:'object', sentence:'The teacher asked ___ to read aloud.', options:['them','they','their','theirs'], answer:'them', explain:"แทนคำนามพหูพจน์ที่ทำหน้าที่กรรม" },
+    { cat:'object', sentence:'My friend and I are stuck on this question. Could you help ___?', options:['us','we','our','ours'], answer:'us', explain:"แทนผู้พูดและเพื่อนซึ่งทำหน้าที่กรรมของประโยค" },
+    { cat:'object', sentence:'Mom is calling ___ right now, so answer your phone!', options:['you','your','yours','I'], answer:'you', explain:"you ใช้รูปเดียวกันทั้งประธานและกรรม ในที่นี้ทำหน้าที่กรรม" },
+
+    { cat:'posadj', sentence:'This is ___ pencil. I bought it yesterday.', options:['my','mine','me','I'], answer:'my', explain:"วางหน้าคำนาม 'pencil' เพื่อแสดงความเป็นเจ้าของ" },
+    { cat:'posadj', sentence:'___ dog is very friendly to everyone.', options:['Their','Theirs','They','Them'], answer:'Their', explain:"วางหน้าคำนาม 'dog' แสดงว่าสุนัขเป็นของพวกเขา" },
+    { cat:'posadj', sentence:'She lost ___ key this morning.', options:['her','hers','she','it'], answer:'her', explain:"วางหน้าคำนาม 'key' แสดงความเป็นเจ้าของของเธอ" },
+    { cat:'posadj', sentence:'We finished ___ project right on time.', options:['our','ours','us','we'], answer:'our', explain:"วางหน้าคำนาม 'project' แสดงว่าโปรเจกต์เป็นของพวกเรา" },
+    { cat:'posadj', sentence:'The cat is licking ___ paw.', options:['its','it\u2019s','it','his'], answer:'its', explain:"its (ไม่มีอะพอสโทรฟี) แสดงความเป็นเจ้าของ ต่างจาก it's ที่แปลว่า it is" },
+
+    { cat:'pospro', sentence:'This bag is not yours, it\u2019s ___.', options:['mine','my','me','I'], answer:'mine', explain:"ใช้แทนทั้งวลี 'my bag' โดยไม่ต้องตามด้วยคำนามอีก" },
+    { cat:'pospro', sentence:'Is this pencil case ___?', options:['yours','your','you','you\u2019re'], answer:'yours', explain:"ใช้แทนทั้งวลี 'your pencil case'" },
+    { cat:'pospro', sentence:'The blue car parked outside is ___.', options:['theirs','their','them','they'], answer:'theirs', explain:"ใช้แทนทั้งวลี 'their car'" },
+    { cat:'pospro', sentence:'That seat by the window is ___.', options:['his','him','he','her'], answer:'his', explain:"his ใช้แทนทั้งวลี 'his seat' ได้โดยไม่ต้องเปลี่ยนรูป" },
+    { cat:'pospro', sentence:'Whose phone is this on the table? I think it\u2019s ___.', options:['hers','her','she','its'], answer:'hers', explain:"ใช้แทนทั้งวลี 'her phone'" }
+  ];
+
+  const RANKS = [
+    { min:18, en:'Master Spy', th:'สายลับระดับปรมาจารย์', emoji:'🕵️' },
+    { min:14, en:'Senior Agent', th:'สายลับอาวุโส', emoji:'🎖️' },
+    { min:10, en:'Field Agent', th:'สายลับภาคสนาม', emoji:'🔍' },
+    { min:0,  en:'Rookie Agent', th:'สายลับฝึกหัด — ฝึกฝนเพิ่มอีกนิดนะ!', emoji:'🔰' }
+  ];
+
+  // วาง Web App URL จาก Apps Script Deployment ตรงนี้ (ดูวิธี deploy ใน Code.gs)
+  const GAS_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+
+  // ---------- State ----------
+  let questions = [];
+  let current = 0;
+  let score = 0;
+  let streak = 0;
+  let locked = false;
+  let breakdown = {}; // cat -> {correct, total}
+  let agent = { name:'', room:'', no:'' };
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function buildQuestionSet(){
+    questions = shuffle(RAW_QUESTIONS).map(q => ({
+      ...q,
+      shuffledOptions: shuffle(q.options)
+    }));
+    breakdown = {};
+    Object.keys(DIVISIONS).forEach(k => breakdown[k] = { correct:0, total:0 });
+    questions.forEach(q => breakdown[q.cat].total++);
+  }
+
+  // ---------- Screen switching (JS-based, not CSS :has) ----------
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ---------- Start ----------
+  const inpName = document.getElementById('inp-name');
+  const inpRoom = document.getElementById('inp-room');
+  const inpNo = document.getElementById('inp-no');
+  const startError = document.getElementById('start-error');
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    const name = inpName.value.trim();
+    if(!name){
+      startError.classList.remove('hidden');
+      inpName.focus();
+      return;
+    }
+    startError.classList.add('hidden');
+    agent = { name, room: inpRoom.value.trim(), no: inpNo.value.trim() };
+    score = 0; streak = 0; current = 0;
+    buildQuestionSet();
+    showScreen('screen-quiz');
+    renderQuestion();
+  });
+
+  // ---------- Quiz ----------
+  const qProgress = document.getElementById('q-progress');
+  const qDivision = document.getElementById('q-division');
+  const progressFill = document.getElementById('progress-fill');
+  const qScore = document.getElementById('q-score');
+  const qStreak = document.getElementById('q-streak');
+  const qSentence = document.getElementById('q-sentence');
+  const qOptions = document.getElementById('q-options');
+  const qFeedback = document.getElementById('q-feedback');
+  const fbStamp = document.getElementById('fb-stamp');
+  const fbExplain = document.getElementById('fb-explain');
+  const btnNext = document.getElementById('btn-next');
+
+  function renderQuestion(){
+    locked = false;
+    const q = questions[current];
+    qProgress.textContent = `แฟ้มที่ ${String(current+1).padStart(2,'0')}/${questions.length}`;
+    qDivision.textContent = DIVISIONS[q.cat].en;
+    progressFill.style.width = `${((current)/questions.length)*100 + 5}%`;
+    qScore.textContent = score;
+    qStreak.textContent = streak;
+    qSentence.innerHTML = q.sentence.replace('___', '<span class="font-mono font-bold text-[var(--red)]">____</span>');
+
+    qOptions.innerHTML = '';
+    q.shuffledOptions.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn bg-[var(--panel-light)] border border-white/10 rounded-lg py-3.5 text-sm font-medium text-[var(--text)]';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => handleAnswer(opt, btn));
+      qOptions.appendChild(btn);
+    });
+
+    qFeedback.classList.add('hidden');
+    btnNext.classList.add('hidden');
+  }
+
+  function handleAnswer(selected, btnEl){
+    if(locked) return;
+    locked = true;
+    const q = questions[current];
+    const correct = selected === q.answer;
+
+    Array.from(qOptions.children).forEach(btn => {
+      btn.disabled = true;
+      if(btn.textContent === q.answer){
+        btn.classList.add('bg-[var(--green)]/20','border-[var(--green)]','text-[var(--green)]');
+      } else if(btn === btnEl && !correct){
+        btn.classList.add('bg-[var(--red)]/20','border-[var(--red)]','text-[var(--red)]');
+      } else {
+        btn.classList.add('opacity-40');
+      }
+    });
+
+    if(correct){
+      score++; streak++;
+      breakdown[q.cat].correct++;
+      fbStamp.textContent = 'Approved';
+      fbStamp.style.color = 'var(--green)';
+    } else {
+      streak = 0;
+      fbStamp.textContent = 'Denied';
+      fbStamp.style.color = 'var(--red)';
+    }
+    fbStamp.classList.remove('stamp-pop'); void fbStamp.offsetWidth; fbStamp.classList.add('stamp-pop');
+    fbExplain.innerHTML = `<span class="text-[var(--gold)] font-semibold">${q.answer}</span> — ${q.explain}<br><span class="opacity-50 text-xs">แผนก: ${DIVISIONS[q.cat].th}</span>`;
+    qFeedback.classList.remove('hidden');
+    btnNext.classList.remove('hidden');
+
+    qScore.textContent = score;
+    qStreak.textContent = streak;
+  }
+
+  btnNext.addEventListener('click', () => {
+    current++;
+    if(current >= questions.length){
+      renderResult();
+      showScreen('screen-result');
+      submitScore();
+    } else {
+      renderQuestion();
+    }
+  });
+
+  // ---------- Result ----------
+  const resName = document.getElementById('res-name');
+  const resClass = document.getElementById('res-class');
+  const resScore = document.getElementById('res-score');
+  const resPercent = document.getElementById('res-percent');
+  const resRankStamp = document.getElementById('res-rank-stamp');
+  const resRankTh = document.getElementById('res-rank-th');
+  const resBreakdown = document.getElementById('res-breakdown');
+
+  function renderResult(){
+    resName.textContent = agent.name;
+    const classBits = [];
+    if(agent.room) classBits.push(`ห้อง ${agent.room}`);
+    if(agent.no) classBits.push(`เลขที่ ${agent.no}`);
+    resClass.textContent = classBits.join(' · ');
+
+    resScore.textContent = score;
+    const pct = Math.round((score/questions.length)*100);
+    resPercent.textContent = `ความแม่นยำ ${pct}%`;
+
+    const rank = RANKS.find(r => score >= r.min);
+    resRankStamp.textContent = rank.en;
+    resRankStamp.style.color = score >= 14 ? 'var(--green)' : (score >= 10 ? 'var(--gold)' : 'var(--red)');
+    resRankStamp.classList.remove('stamp-pop'); void resRankStamp.offsetWidth; resRankStamp.classList.add('stamp-pop');
+    resRankTh.textContent = `${rank.emoji} ${rank.th}`;
+
+    resBreakdown.innerHTML = '';
+    Object.keys(DIVISIONS).forEach(key => {
+      const b = breakdown[key];
+      const row = document.createElement('div');
+      const pctRow = Math.round((b.correct/b.total)*100);
+      row.innerHTML = `
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-[var(--text)]/80">${DIVISIONS[key].th}</span>
+          <span class="font-mono text-[var(--gold)]">${b.correct}/${b.total}</span>
+        </div>
+        <div class="progress-track h-1.5 rounded-full overflow-hidden">
+          <div class="progress-fill h-full" style="width:${pctRow}%"></div>
+        </div>`;
+      resBreakdown.appendChild(row);
+    });
+  }
+
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    showScreen('screen-start');
+  });
+
+  // ---------- Submit score to Google Sheet (via GAS) ----------
+  function submitScore(){
+    const saveStatus = document.getElementById('save-status');
+    if(!GAS_URL || GAS_URL.includes('PASTE_')){
+      if(saveStatus) saveStatus.textContent = '';
+      return;
+    }
+    if(saveStatus) saveStatus.textContent = 'กำลังบันทึกคะแนน...';
+    const rank = RANKS.find(r => score >= r.min);
+    const payload = {
+      name: agent.name, room: agent.room, no: agent.no,
+      score, total: questions.length,
+      percent: Math.round((score/questions.length)*100),
+      breakdown: {
+        subject: breakdown.subject.correct,
+        object: breakdown.object.correct,
+        posadj: breakdown.posadj.correct,
+        pospro: breakdown.pospro.correct
+      },
+      rank: rank.en
+    };
+    fetch(GAS_URL, {
+      method:'POST',
+      headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(r => r.json()).then(res => {
+      if(saveStatus) saveStatus.textContent = res.success ? '✅ บันทึกคะแนนเรียบร้อย' : '⚠️ บันทึกไม่สำเร็จ';
+    }).catch(() => {
+      if(saveStatus) saveStatus.textContent = '⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+    });
+  }
+
+  // ---------- Teacher dashboard ----------
+  const btnTeacher = document.getElementById('btn-teacher');
+  const modalTeacher = document.getElementById('modal-teacher');
+  const inpTeacherPw = document.getElementById('inp-teacher-pw');
+  const teacherPwError = document.getElementById('teacher-pw-error');
+
+  btnTeacher.addEventListener('click', () => {
+    teacherPwError.classList.add('hidden');
+    inpTeacherPw.value = '';
+    modalTeacher.classList.remove('hidden');
+    inpTeacherPw.focus();
+  });
+  document.getElementById('btn-teacher-cancel').addEventListener('click', () => {
+    modalTeacher.classList.add('hidden');
+  });
+  modalTeacher.addEventListener('click', (e) => {
+    if(e.target === modalTeacher) modalTeacher.classList.add('hidden');
+  });
+  document.getElementById('btn-teacher-submit').addEventListener('click', loadTeacherDashboard);
+  inpTeacherPw.addEventListener('keydown', (e) => { if(e.key === 'Enter') loadTeacherDashboard(); });
+  document.getElementById('btn-teacher-close').addEventListener('click', () => {
+    showScreen('screen-start');
+  });
+
+  function loadTeacherDashboard(){
+    const pw = inpTeacherPw.value.trim();
+    if(!GAS_URL || GAS_URL.includes('PASTE_')){
+      teacherPwError.textContent = 'ยังไม่ได้เชื่อมต่อระบบหลังบ้าน (GAS_URL ใน index.html)';
+      teacherPwError.classList.remove('hidden');
+      return;
+    }
+    modalTeacher.classList.add('hidden');
+    showScreen('screen-teacher');
+    renderDashboardLoading();
+    fetch(`${GAS_URL}?action=getScores&password=${encodeURIComponent(pw)}`)
+      .then(r => r.json())
+      .then(res => {
+        if(!res.success){
+          teacherPwError.textContent = res.message || 'รหัสผ่านไม่ถูกต้อง';
+          teacherPwError.classList.remove('hidden');
+          showScreen('screen-start');
+          modalTeacher.classList.remove('hidden');
+          return;
+        }
+        renderDashboard(res.rows);
+      })
+      .catch(() => {
+        teacherPwError.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        teacherPwError.classList.remove('hidden');
+        showScreen('screen-start');
+        modalTeacher.classList.remove('hidden');
+      });
+  }
+
+  function renderDashboardLoading(){
+    document.getElementById('dash-loading').classList.remove('hidden');
+    document.getElementById('dash-empty').classList.add('hidden');
+    document.getElementById('dash-list').innerHTML = '';
+    document.getElementById('dash-count').textContent = '0';
+    document.getElementById('dash-avg').textContent = '0';
+  }
+
+  function renderDashboard(rows){
+    document.getElementById('dash-loading').classList.add('hidden');
+    const list = document.getElementById('dash-list');
+    if(!rows || rows.length === 0){
+      document.getElementById('dash-empty').classList.remove('hidden');
+      list.innerHTML = '';
+      return;
+    }
+    document.getElementById('dash-empty').classList.add('hidden');
+    const sorted = rows.slice().reverse();
+    document.getElementById('dash-count').textContent = sorted.length;
+    const avg = sorted.reduce((s,r) => s + Number(r['คะแนนรวม']||0), 0) / sorted.length;
+    document.getElementById('dash-avg').textContent = avg.toFixed(1);
+
+    list.innerHTML = sorted.map(r => `
+      <div class="score-row py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-medium truncate">${r['ชื่อ-นามสกุล']||'-'}</p>
+          <p class="text-[11px] text-[var(--text)]/50">${[r['ห้อง'],r['เลขที่']?'เลขที่ '+r['เลขที่']:''].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="font-mono text-sm text-[var(--gold)] font-bold">${r['คะแนนรวม']}/${r['เต็ม']}</p>
+          <p class="text-[10px] text-[var(--text)]/40">${r['เปอร์เซ็นต์']||''}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+})();
+</script>
+</body>
+</html>
